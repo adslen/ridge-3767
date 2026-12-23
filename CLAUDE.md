@@ -35,14 +35,22 @@ src/
     terrain.worker.ts  在 Worker 中生成区块网格数据
     TerrainRenderer.ts 四叉树 LOD、区块生命周期
     terrainMaterial.ts 地表着色
-    Scatter.ts         草、石块、冷杉的实例化渲染
-    Landmarks.ts       地标模型
+    Scatter.ts         草、灌丛、石块、冷杉的实例化渲染
+    Landmarks.ts       地标装配
+    landmarkShapes.ts  地标部件几何体
+    materials/         地表材质
+      SurfaceTextures.ts  贴图统一加载入口（程序化 + 本地覆盖）
+      surface.worker.ts   在 Worker 中绘制、解码、打包贴图
+      paint.ts            四种地表的程序化绘制
+      surfaceShader.ts    采样、积雪、高光的共用 GLSL
+      rockMaterial.ts     石块材质，地标石件共用
     Environment.ts     天空、雾、光照、阴影
     CampTent.ts        玩家扎营用帐篷
     Headlamp.ts        头灯
   weather/
     Weather.ts         天气状态机与混合参数（纯逻辑）
     daylight.ts        时刻到亮度、色调、夜间降温（纯函数）
+    celestial.ts       时刻到太阳、月亮方向与晨昏权重（纯函数）
     Precipitation.ts   雨雪粒子
   audio/
     Ambience.ts        Web Audio 程序化风声与雨雪声
@@ -58,6 +66,7 @@ src/
   ui/
     Hud.ts             DOM HUD，只读状态
     Overlays.ts        开始/暂停/结算、装备面板、结霜层，只读状态
+public/textures/       可选的本地贴图，文件名见其中 README
 tests/
 ```
 
@@ -76,6 +85,15 @@ tests/
 - 沿路线的走廊压低噪声振幅，保证全线可徒步通过（有单测约束）。
 - 四叉树 LOD：区块 64x64 段，边长 128 / 256 / 512 / 1024 m，用裙边遮接缝；子块就绪前保留父块，不能露洞。
 
+## 材质
+
+- 四种地表：`meadow / scree / stone / snow`，各有 albedo、normal（OpenGL）、roughness，共 12 个固定文件名。
+- 打包为两个纹理数组：颜色 + 粗糙度、法线，只占 2 个采样器。粗糙度不得经过 canvas 的 alpha 通道（预乘会丢精度）。
+- 平地每像素最多 4 次数组采样；超过 `surfaces.colorEnd` 只用贴图平均色和大尺度噪声。
+- 贴图细节以相对平均色的偏差参与计算，保证远近颜色一致，替换贴图后草叶颜色也会跟随。
+- 积雪只是着色层，不进入 `TerrainField` 权重，不影响摩擦和碰撞。
+- `vite.config.ts` 的 `virtual:surface-files` 提供现有贴图清单，运行时不探测缺失文件。
+
 ## 运动
 
 - 固定步长 1/60 s 模拟，渲染插值；单帧累计时间有上限。
@@ -89,16 +107,17 @@ tests/
 - 天气种子每局更换，地形种子固定。`Weather` 接收种子，测试必须用固定种子。
 - 配置写能见度（米），雾密度由 `fogDensity()` 换算；过渡按能见度的对数插值，直接插密度会瞬间变浓。
 - 过渡从当前混合值出发，因此可随时打断。
-- 太阳方向固定，昼夜只改亮度和色调，否则阴影缓存失效。
+- 太阳和月亮方向来自 `celestial()`。太阳每转过 `quality.shadowAngle` 才更新光源方向和阴影图，两者必须同步，否则阴影错位；天空中的日轮用真实方向。
+- 月光用倾斜的半球光近似，没有投影，也不新增灯光。
 - 视角颤抖只能写相机位置和 `rotation.z`；pitch/yaw 归鼠标控制，叠加会累积漂移。
 - 难度区间（3400 m 暴风雪的失温与死亡时间、装备和扎营效果）由 `tests/survival.test.ts`、`tests/camp.test.ts` 约束，调数值后必须跑。
-- F8/F9 与 `window.__game` 仅限开发环境，不得进入生产包。
+- F8/F9/F10 与 `window.__game` 仅限开发环境，不得进入生产包。
 
 ## 性能预算
 
 - 目标：主流笔记本集显 1080p 60 fps。
 - draw call < 200，三角形 < 1.2M，pixelRatio 上限 1.25。
-- 瓶颈在像素着色：材质用 Lambert，MSAA 默认关闭（UHD 630 上会从 60 掉到约 45 fps），天空最后绘制，阴影图按需更新。
+- 瓶颈在像素着色：材质用 Lambert，法线和粗糙度高光通过 `onBeforeCompile` 注入，不用 `MeshStandardMaterial`；MSAA 默认关闭（UHD 630 上会从 60 掉到约 45 fps），天空最后绘制，阴影图按需更新。
 - 雨雪共用一个 `Points`、一次 draw call、最多 2500 粒，位置在顶点着色器计算；不加后处理 Pass，结霜用 DOM 层。
 - 灯光数量变化会触发着色器重编译：头灯开/关、粒子、帐篷都必须在 `Environment.warmup` 预热。
 - 散布生成按时间片执行（每帧约 2.5 ms），预算必须在格子内部检查，不能一次算完整格。
@@ -110,4 +129,5 @@ tests/
 
 - [x] 第一阶段：地形、地标、移动、极简 HUD
 - [x] 第二阶段：动态天气、昼夜、失温与死亡、基础装备、扎营
-- [ ] 后续：剧情、存档、背包扩展、积雪与冰面
+- [x] 第三阶段：PBR 贴图、石海与植被、地标重做、24 小时昼夜
+- [ ] 后续：剧情、存档、背包扩展、动态积雪与冰面

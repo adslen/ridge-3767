@@ -1,4 +1,7 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshLambertMaterial, RepeatWrapping } from 'three'
+import { surfaces as s } from '../config'
+import { SurfaceTextures } from './materials/SurfaceTextures'
+import { surfaceShader } from './materials/surfaceShader'
 import { clamp, hash, mix, random, smooth } from './noise'
 
 // R is cloud/vegetation noise, G is grit and embedded gravel, BA is the baked surface gradient.
@@ -48,22 +51,55 @@ export function mineralTexture() {
   return texture
 }
 
-export const meadowColor = `
-  vec3 meadowColor(float broad, float mid, float grit) {
-    float tint = smoothstep(.26,.73,.53*broad+.34*mid+.13*grit);
-    return mix(vec3(.085,.107,.037),vec3(.38,.287,.11),tint);
+const varyings = `
+  varying vec3 vLand;
+  varying vec3 vBiome;
+  varying float vTrail;
+`
+
+const layers = `
+  const float secondary = ${s.secondary};
+  vec3 p, dx, dy, slope;
+  float wallBlend, macroFade, extraFade;
+  bool side;
+
+  vec4 projection(int layer, float scale, float dominant, vec2 pos, vec2 x, vec2 y, out vec2 n) {
+    vec2 uv = pos*scale;
+    x *= scale;
+    y *= scale;
+    vec4 texel = textureGrad(surfaceColor,vec3(uv,float(layer)),x,y);
+    n = vec2(0.);
+    if (dominant>0.) {
+      if (nearFade>0.) n = surfaceSlope(layer,uv,x,y)*dominant;
+      else if (macroFade>0.) {
+        mat2 turn = mat2(.8,.6,-.6,.8)/float(${s.macroScale});
+        vec4 large = textureGrad(surfaceColor,vec3(turn*uv,float(layer)),turn*x,turn*y);
+        texel = mix(texel,large,macroFade*dominant);
+      }
+    }
+    return texel;
+  }
+
+  vec4 detail(int layer, float tile, float weight) {
+    if (weight<=secondary || colorFade<=0.) return vec4(0.);
+    float dominant = smoothstep(.5,.72,weight)*extraFade;
+    vec2 n;
+    vec4 texel = projection(layer,1./tile,dominant,p.xz,dx.xz,dy.xz,n);
+    vec3 gradient = vec3(n.x,0.,n.y);
+    if (wallBlend>0.) {
+      vec4 wall = projection(layer,1./tile,dominant,side ? p.zy : p.xy,
+        side ? dx.zy : dx.xy,side ? dy.zy : dy.xy,n);
+      texel = mix(texel,wall,wallBlend);
+      gradient = mix(gradient,side ? vec3(0.,n.y,n.x) : vec3(n,0.),wallBlend);
+    }
+    slope += gradient;
+    return (texel-surfaceMean[layer])*(colorFade*smoothstep(secondary,2.*secondary,weight));
   }
 `
 
-export function terrainMaterial(mineral: DataTexture) {
+export function terrainMaterial(mineral: DataTexture,maps = new SurfaceTextures()) {
   const material = new MeshLambertMaterial()
   material.onBeforeCompile = shader => {
-    shader.uniforms.mineral = { value: mineral }
-    const varyings = `
-      varying vec3 vLand;
-      varying vec3 vBiome;
-      varying float vTrail;
-    `
     shader.vertexShader = varyings+'attribute vec3 biome; attribute float trail;\n'+
       shader.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
@@ -71,36 +107,73 @@ export function terrainMaterial(mineral: DataTexture) {
         vTrail = trail;
         vBiome = biome;
       `)
-    shader.fragmentShader = meadowColor+varyings+'uniform sampler2D mineral;\n'+shader.fragmentShader
-      .replace('#include <normal_fragment_maps>',`
-        vec2 st = vLand.xz + vLand.y*vec2(.12,-.21);
-        float broad = texture2D(mineral,st/410.).r;
-        vec2 mid = texture2D(mineral,st/37.).rg;
-        vec2 uv = st/2.35;
-        vec2 dx = dFdx(uv), dy = dFdy(uv);
-        float rangeM = length(vViewPosition);
-        vec2 grit = vec2(.5,.45);
-        float lateral = abs(vTrail+.53*(mid.r-.5));
-        float worn = (1.-smoothstep(.4,1.14,lateral))*(1.-smoothstep(65.,180.,rangeM));
+    surfaceShader(shader,mineral,maps,varyings+layers,`
+      vec2 st = vLand.xz + vLand.y*vec2(.12,-.21);
+      vec3 patches = macroNoise(st);
+      float broad = patches.x;
+      vec2 mid = patches.yz;
+      float worn = 0.;
+      if (abs(vTrail)<1.6 && rangeM<float(${s.trailEnd})) {
+        float lateral = abs(vTrail+.53*(mid.r-.5))+.38*(mid.g-.46);
+        worn = (1.-smoothstep(.4,1.14,lateral))*(1.-smoothstep(float(${s.trailFade}),float(${s.trailEnd}),rangeM));
         worn *= smoothstep(-4.,0.,vLand.x)*(1.-smoothstep(3800.,3802.,vLand.x));
-        if (rangeM<60.) {
-          vec4 detail = textureGrad(mineral,uv,dx,dy);
-          float fade = 1.-smoothstep(18.,60.,rangeM);
-          grit = mix(grit,detail.rg,fade);
-          vec2 slope = (detail.ba-.5)*fade*mix(1.28-.98*vBiome.r,.48,worn);
-          normal = normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y));
+      }
+      float snow = 0.;
+      if (vLand.y>snowStart) snow = snowCover(vLand.y,worldNormal,broad,mid.r,worn);
+      float grass = smoothstep(.025,.975,vBiome.x+${s.borderNoise}*(.5-mid.r)*4.*vBiome.x*(1.-vBiome.x));
+      vec3 weights = vec3(grass*(1.-worn),(1.-grass)*(1.-worn),worn)*(1.-snow);
+
+      p = vLand;
+      p.xz += vec2(mid.r-.5,broad-.5)*float(${s.warp});
+      dx = dFdx(p);
+      dy = dFdy(p);
+      wallBlend = 1.-smoothstep(${s.lateralFull},${s.lateralStart},worldNormal.y);
+      side = abs(worldNormal.x)>abs(worldNormal.z);
+      macroFade = ${s.macroBlend}*smoothstep(float(${s.normalEnd}),float(${s.macroFull}),rangeM);
+      // Four color samples leave no slot for a normal or rotated macro sample.
+      extraFade = 1.;
+      if (snow>0. && worn>0.) {
+        float smallest = min(min(weights.x,weights.y),min(weights.z,snow));
+        extraFade -= smoothstep(.5*secondary,secondary,smallest);
+      }
+      slope = vec3(0.);
+      vec4 blades = detail(0,tileSize.x,weights.x);
+      vec4 ground = vec4(meadowColor(broad,mid.r,blades.rgb),surfaceMean[0].a+blades.a);
+      vec3 relief = blades.rgb;
+      if (grass<1. || worn>0.) {
+        vec4 rubble = detail(1,tileSize.y,weights.y);
+        float granite = vBiome.z/max(.001,vBiome.y+vBiome.z);
+        vec4 gravel = surfaceMean[1];
+        gravel.rgb = mix(gravel.rgb,surfaceMean[2].rgb,.82*granite);
+        vec3 tint = vec3(1.+.47*(broad-.5)+.3*(mid.r-.5)+.23*(mid.g-.46));
+        tint += vec3(.09,0.,-.12)*(mid.r-.5);
+        vec4 rock = gravel+rubble;
+        rock.rgb *= tint;
+        ground = mix(rock,ground,grass);
+        relief = mix(rubble.rgb,relief,grass);
+        if (worn>0.) {
+          vec4 grit = detail(1,${s.trailTile},weights.z);
+          vec3 earth = mix(vec3(.135,.098,.069),vec3(.245,.182,.125),mid.r);
+          vec3 path = mix(gravel.rgb*tint*1.09,earth,smoothstep(.3,.85,grass));
+          path += grit.rgb*mix(.66,.36,grass);
+          ground = mix(ground,vec4(path,gravel.a+grit.a),worn);
+          relief = mix(relief,grit.rgb,worn);
         }
-        vec3 grass = meadowColor(broad,mid.r,grit.r);
-        grass *= .65+.48*grit.r+.25*grit.g;
-        vec3 scree = mix(vec3(.115,.103,.09),vec3(.36,.32,.265),mid.r)*(.36+1.36*grit.g);
-        vec3 gaps = mix(vec3(.052,.051,.049),vec3(.23,.218,.19),grit.g);
-        gaps += vec3(.055,.065,.018)*smoothstep(.63,.79,grit.r);
-        vec3 soil = mix(vec3(.16,.095,.05),vec3(.34,.225,.14),grit.r);
-        soil += vec3(.19,.19,.17)*smoothstep(.62,.85,grit.g);
-        vec3 ground = grass*vBiome.r + (scree*vBiome.g + gaps*vBiome.b)*(.6+.86*mid.g);
-        diffuseColor.rgb = mix(ground,soil*(.79+.46*grit.g),worn*(.94-.37*vBiome.b))
-          *(.61+.47*broad+.3*mid.r);
-      `)
+      }
+      if (snow>0.) {
+        vec4 cover = surfaceMean[3]+detail(3,tileSize.w,snow);
+        cover.rgb *= 1.+.13*(broad-.5)+.084*(mid.r-.5);
+        snow = snowEdge(snow,relief,rangeM);
+        ground = mix(ground,cover,snow);
+      }
+      diffuseColor.rgb = ground.rgb;
+      surfaceRoughness = ground.a;
+      if (nearFade>0.) {
+        specularFade *= 1.-smoothstep(.26,.5,grass*(1.-snow));
+        slope -= worldNormal*dot(worldNormal,slope);
+        normal = normalize(normal+mat3(viewMatrix)*slope*(1.-.65*worn));
+      }
+    `)
   }
   return material
 }

@@ -2,7 +2,7 @@ import type { Scene, WebGLRenderer } from 'three'
 import type { Expedition } from './Expedition'
 import type { Resolution } from './Resolution'
 import { ambienceLevels } from './audio/Ambience'
-import { needs } from './config'
+import { debug, needs } from './config'
 import type { PlayerView } from './player/PlayerView'
 import { kinds, type WeatherKind } from './weather/Weather'
 import type { TerrainRenderer } from './world/TerrainRenderer'
@@ -10,10 +10,16 @@ import { landmarks } from './world/route'
 import { clamp } from './world/noise'
 
 export function debugKey(game: Expedition, code: string) {
-  if (code==='F8') game.weather.next(3)
+  if (code==='F8') game.weather.next(debug.weatherSeconds)
   else if (code==='F9') game.motor.survival.temperature--
+  else if (code==='F10') setTime(game,game.hour+debug.skipHours)
   else return false
   return true
+}
+
+function setTime(game: Expedition,hour: number) {
+  game.hourOffset = (hour%24+24)%24-game.session.hour
+  game.updateLight()
 }
 
 export function debugGame(run: Expedition,view: PlayerView,terrain: TerrainRenderer,
@@ -31,7 +37,7 @@ export function debugGame(run: Expedition,view: PlayerView,terrain: TerrainRende
     },
     setTime(hour: number) {
       if (!Number.isFinite(hour)) throw new RangeError('Invalid hour')
-      run.hourOffset = (hour%24+24)%24-session.hour
+      setTime(run,hour)
     },
     setTemperature(c: number) { motor.survival.temperature = clamp(c,needs.minimum,needs.maximum) },
     setWetness(n: number) { motor.survival.wetness = clamp(n,0,100) },
@@ -75,6 +81,7 @@ export function debugGame(run: Expedition,view: PlayerView,terrain: TerrainRende
         surface:{...surface},slope,survival:{stamina,temperature,hydration,canSprint,wetness,stage},
         phase:session.phase,outcome:session.outcome,weather:weather.kind,progress:weather.progress,
         visibility:weather.state.visibility,wind:weather.state.wind,hour:run.hour,wetness,stage,
+        sunElevation:Math.asin(run.sky.sunY)*180/Math.PI,
         survivedMinutes:session.survivedMinutes,playedSeconds:session.playedSeconds,maxAltitude:session.maxAltitude,
         gear:{...run.equipment},camping:run.camping,headlamp:run.headlamp,muted:run.muted,panel:run.panel,
         audio:ambienceLevels(weather.state,run),

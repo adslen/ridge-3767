@@ -1,6 +1,6 @@
 import { motion, world } from '../config'
 import { clamp, fbm, hash, mix, noise, random, ridges, smooth } from './noise'
-import { rockShapes } from './rock'
+import { rockMatrix, rockShapes } from './rock'
 import { ridgeHeight, routeZ, trailDistance, worldYToAltitude } from './route'
 
 export interface Weights { meadow: number; scree: number; stone: number }
@@ -98,6 +98,7 @@ export class TerrainField {
     if (existing) return existing
     const rand = random(hash(i,j)*4294967296)
     const rocks: Boulder[] = []
+    const matrix: number[] = []
     const centerX = (i+0.5)*cell, centerZ = (j+0.5)*cell
     const biome = this.surface(centerX,centerZ)
     const count = Math.round(world.rockBase+biome.scree*world.rockScree+biome.stone*world.rockSea)
@@ -119,17 +120,40 @@ export class TerrainField {
       const degrees = t<split ? mix(world.tilt[0],world.tilt[1],t/split) :
         mix(world.tilt[1],world.tilt[2],(t-split)/world.steepFraction)
       const tilt = degrees*Math.PI/180
-      const peak = ry*Math.cos(tilt)+rz*Math.sin(tilt)
-      const depth = ry*(world.burial+world.burialVariation*(.5-hash(key,k)))
-      // Sink whole blocks into the path shoulder without flattening their crowns.
+      const id = key*2048+k
+      const variant = rockVariant(rx,ratio,hash(id,29))
+      const rock = {id,x,y:0,z,rx,ry,rz,rotation,tilt,variant,solid:!gravel}
+      rockMatrix(rock,matrix)
+      const burial = hash(key,k)
+      const depth = ry*(world.burial+world.burialVariation*(.5-burial))
+      const clearance = gravel ? world.gravelRise : motion.step*(.66+.2*burial)
       const wild = smooth(world.corridor,world.corridor*1.25,distance)
-      const clearance = gravel ? world.gravelRise : motion.step*(.66+.2*hash(key,k))
+      const peak = matrix[5]-matrix[9]
       const y = this.groundHeight(x,z)-mix(Math.max(depth,peak-clearance),depth,wild)
-      rocks.push({ id:key*2048+k, x,y,z, rx,ry,rz, rotation, tilt,
-        variant:k%rockShapes.length, solid:!gravel })
+      rock.y = this.buryRim(rockShapes[variant],matrix,y)
+      rocks.push(rock)
     }
     if (this.cells.size >= world.rockCells) this.cells.delete(this.cells.keys().next().value!)
     this.cells.set(key, rocks)
     return rocks
   }
+
+  private buryRim(shape: number[][],m: number[],y: number) {
+    const x = m[12]-m[4], z = m[14]-m[6]
+    for (let i=0;shape[i][1]===-1;i++) {
+      const u = shape[i][0], w = shape[i][2]
+      const foot = this.groundHeight(x+m[0]*u+m[8]*w,z+m[2]*u+m[10]*w)
+      y = Math.min(y,foot+m[5]-m[9]*w-world.rockEmbed)
+    }
+    return y
+  }
+}
+
+function rockVariant(radius: number,ratio: number,roll: number) {
+  const large = smooth(.3,.8,radius)
+  if (ratio<.45) return 0
+  if (ratio>.68 && roll<world.rockShardChance*large) return 4
+  if (roll<.36-.18*large) return 0
+  if (roll<.58-.22*large) return 1
+  return roll<.76+.08*large ? 2 : 3
 }

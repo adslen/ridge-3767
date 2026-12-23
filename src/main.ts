@@ -12,6 +12,7 @@ import { Precipitation } from './weather/Precipitation'
 import { CampTent } from './world/CampTent'
 import { Environment } from './world/Environment'
 import { Landmarks } from './world/Landmarks'
+import { SurfaceTextures } from './world/materials/SurfaceTextures'
 import { Scatter } from './world/Scatter'
 import { TerrainField } from './world/TerrainField'
 import { mineralTexture } from './world/terrainMaterial'
@@ -21,15 +22,17 @@ const canvas = document.querySelector('canvas')!
 const renderer = new WebGLRenderer({canvas,antialias:devicePixelRatio<quality.antialiasBelow,powerPreference:'high-performance'})
 const resolution = new Resolution()
 const scene = new Scene()
+const surfaces = new SurfaceTextures()
+const texturesReady = surfaces.load()
 const mineral = mineralTexture()
 const field = new TerrainField()
-const terrain = new TerrainRenderer(scene,mineral)
+const terrain = new TerrainRenderer(scene,mineral,surfaces)
 const environment = new Environment(scene,mineral)
 environment.configure(renderer)
 const tent = new CampTent(scene,environment.sun.shadow)
 const precipitation = new Precipitation(scene)
-const scatter = new Scatter(scene,field,mineral,environment.sun.shadow.getFrustum())
-new Landmarks(scene,field,mineral)
+const scatter = new Scatter(scene,field,mineral,environment.sun.shadow.getFrustum(),undefined,surfaces)
+new Landmarks(scene,field,mineral,surfaces)
 const game = new Expedition(field,Date.now()>>>0)
 const {motor,session,weather,light} = game
 const ambience = new Ambience()
@@ -133,7 +136,7 @@ function key(code: string) {
 document.getElementById('start')!.onclick = () => start(true)
 window.addEventListener('resize',resize)
 window.addEventListener('keydown',e => {
-  if (game.active && (e.code==='Tab' || (import.meta.env.DEV && (e.code==='F8' || e.code==='F9')))) e.preventDefault()
+  if (game.active && (e.code==='Tab' || (import.meta.env.DEV && (e.code==='F8' || e.code==='F9' || e.code==='F10')))) e.preventDefault()
   if (!e.repeat) key(e.code)
 })
 window.addEventListener('keyup',e => game.input.setKey(e.code,false))
@@ -147,9 +150,10 @@ async function prepare() {
     terrain.update(x,z)
   }
   view.update(motor,0,0)
-  environment.apply(weather.state,light,camera)
+  environment.apply(weather.state,light,camera,false,game.sky)
   // A nonempty draw uploads the points buffer during the 1px warmup.
   precipitation.update(weatherConfig.targets.rain,light,0,canvas.height,false,false)
+  await texturesReady
   await environment.warmup(renderer,scene,camera,scatter.warmupMeshes(),tent)
   requestAnimationFrame(render)
 }
@@ -173,7 +177,7 @@ function render(now: number) {
   terrain.update(x,z)
   const castersChanged = scatter.update(x,z,dt,weather.state.wind)
   environment.headlamp.visible = game.headlamp
-  environment.apply(weather.state,light,camera,castersChanged)
+  environment.apply(weather.state,light,camera,castersChanged,game.sky)
   precipitation.update(weather.state,light,dt,canvas.height,game.headlamp,tent.visible)
   renderer.shadowMap.needsUpdate = environment.sun.shadow.needsUpdate
   if (game.active) {

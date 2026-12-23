@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, DataTexture, Mesh, Scene } from 'three'
 import { quality as q, world } from '../config'
 import type { Chunk, MeshData } from './terrainMesh'
+import type { SurfaceTextures } from './materials/SurfaceTextures'
 import { terrainMaterial } from './terrainMaterial'
 
 interface Tile extends Chunk {
@@ -25,8 +26,8 @@ export class TerrainRenderer {
   progress = 0
   pending = 0
 
-  constructor(private scene: Scene, mineral: DataTexture) {
-    this.material = terrainMaterial(mineral)
+  constructor(private scene: Scene, mineral: DataTexture, surfaces?: SurfaceTextures) {
+    this.material = terrainMaterial(mineral,surfaces)
     this.worker.onmessage = e => {
       this.ready.push(e.data)
       this.busy--

@@ -120,7 +120,7 @@ export class Precipitation {
     u.phase.value = (u.phase.value+dt*cfg.flutterRate)%(2*Math.PI)
     u.density.value = fogDensity(state.visibility)
     u.renderHeight.value = renderHeight
-    u.brightness.value = light.ambient
+    u.brightness.value = light.sun
     u.lamp.value = lampOn ? cfg.lampBoost*(1-light.sun*state.snow) : 0
     u.shelter.value = camping ? shelter : 0
     u.wind.value = state.wind

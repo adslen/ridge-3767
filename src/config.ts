@@ -5,13 +5,36 @@ export const world = {
   rockThreshold: 0.26, burial: 0.13, rockBase: 9, rockScree: 42, rockSea: 780, rockFill: 700, rockReach: 2.1,
   smallWidth: [.3,.8], blockWidth: [.82,1.88], thickness: [.45,.9], slabFraction: .12,
   tilt: [5,25,40], steepFraction: .14, gravelRise: .075, burialVariation: .44,
+  rockEmbed: .015, rockShardChance: .11, rockFillRange: 14,
   timberline: 3200, cairnSpacing: 150,
+}
+
+export const vegetation = {
+  shrubCount: 260, shrubRange: 70, shrubFull: 50, shrubClearance: 1.6, shrubMinUp: .84,
+  shrubStart: 2470, shrubDense: 2700, shrubThin: 2990, shrubDwarf: 3300, bare: 3500,
+  shrubGroup: 5, shrubSpread: 1.55,
+  grassDry: 2940, grassStraw: 3410, firLean: .17, deadFir: .05,
+}
+
+export const surfaces = {
+  maps: ['meadow','scree','stone','snow'].flatMap((name,layer) =>
+    (['albedo','normal','roughness'] as const).map(map => ({name:name+'_'+map+'.jpg',layer,map}))),
+  size: 1024, seed: 7321, anisotropy: 2, tile: [2.2,2.8,2.6,4],
+  heightGain: [1.7,2.2,1.8,1.1], normalStrength: [.65,.82,.8,.48],
+  normalFade: 9, normalEnd: 16, colorFade: 45, colorEnd: 65,
+  macroScale: 4.7, macroBlend: .46, macroFull: 24, lateralStart: .75, lateralFull: .42,
+  secondary: .12, borderNoise: .28, warp: 1.2, specular: .04, rockTint: 0xb4b2ad,
+  broadScale: 410, midScale: 37, mossScale: 2.4, trailFade: 65, trailEnd: 180, trailTile: .86,
+  snowStart: 3350, snowPatches: 3500, snowHalf: 3750, snowSlope: .67, snowFlat: .94,
+  snowCenter: .52, snowGradient: .21, snowLee: .12, snowTrail: .72, snowEdge: .065,
+  snowDetailFade: 8, snowDetailEnd: 26,
 }
 
 export const quality = {
   segments: 64, root: 1024, range: 4096, split: 0.64, uploads: 2, skirt: 35,
   pixelRatio: 1.25, antialiasBelow: 0 /* DPR 低于此值才开 MSAA；UHD 630 上开启会从 60 掉到约 45 fps */, shadowMap: 1536, shadowStep: 3, shadowWidth: 72, exposure: 1.02,
   shadowRadius: 1.55, shadowNormalBias: .065, shadowBias: -.00022,
+  shadowAngle: .25, minSunElevation: 9, shadowDistance: 100, shadowFar: 220,
   fog: 0.00049, grassRange: 38, rockRange: 96, rockDetail: 40, rockMid: 68,
   midRadius: .59, farRadius: .62, treeRange: 360, treeDetail: 121,
   grassCount: 2600, grassFull: 25, treeCount: 24,
@@ -49,6 +72,8 @@ export const clock = {
   startHour: 8, secondsPerHour: 300, campSecondsPerHour: 10,
 }
 
+export const debug = {skipHours: 2, weatherSeconds: 3}
+
 export const ui = {
   refreshMs: 100, reminderSeconds: 4, cueMs: 1700, wetWarning: 60,
   fullFrost: 30.5, frostSteps: 20, warmEnd: 37,
@@ -57,6 +82,10 @@ export const ui = {
 export const daylight = {
   dawnStart: 5.5, dawnEnd: 6.75, duskStart: 18.5, duskEnd: 19.75,
   moonlight: .16, nightChill: 5,
+}
+
+export const celestial = {
+  sunElevation: 52, moonElevation: 50, twilightTail: 2.5, noonRadius: 4.5,
 }
 
 export const visibilityScale = 1.98
@@ -94,12 +123,18 @@ export const atmosphere = {
   sun: 0xffe2b6, duskSun: 0xffc6a1, sunPower: 2.45, duskFill: .25, moonPower: .77,
   skyLight: 0xdcecff, groundLight: 0xc5ab89, ambientPower: 1.42,
   diffuse: 0xc9d0d6, cloudyPower: .78, sunOut: .9,
+  dawnSun: 0xffd3cf, daySun: 0xfff2dc, noonSun: 0xfffdf7, sunset: 0xff873b,
+  dawnFill: 0x90b8fa, duskFillColor: 0xc2b8ec, noonFill: 0xeaf1f6,
+  dawnHorizon: 0xb0c3e5, duskHorizon: 0xe29486, sunsetGlow: 0xff8b3f,
+  dawnZenith: 0x415a91, noonZenith: 0x729bb9, duskZenith: 0x664684,
+  nightFill: 0xb1d0ff, nightPower: .07, nightHorizon: .008, nightZenith: .0025,
+  moonDisc: 0xc9deff, moonBrightness: .55,
   veilFull: 25, veilStart: 350, shadowSun: .035, shadowVisibility: 20,
   farFactor: 2.3, minFar: 10, maxFar: 6000, farTolerance: .01,
 }
 
 export const headlamp = {
-  color: 0xffefd5, intensity: 80, decay: 1.45, range: 35, angle: .72, tilt: .23, penumbra: .9,
+  color: 0xffefd5, intensity: 26, decay: 1, range: 35, angle: .72, tilt: .23, penumbra: .9,
   whiteoutPower: .78, minRange: 8, fullVisibility: 75, fogTint: .012,
 }
 
@@ -107,7 +142,7 @@ export const tent = {
   halfWidth: .76, halfLength: 1.04, ridge: 1.36, eave: .46, skirt: .29,
   hipWidth: .52, hipHeight: 1.08, sill: .19, poleRadius: .015,
   doorHalfWidth: .5, doorShoulder: .68, doorTopWidth: .325, doorTopHeight: 1.015, doorPeak: 1.18,
-  fabric: 0xc56332, trim: 0x793e28, pole: 0x494441,
+  fabric: 0xbb7450, trim: 0x675043, pole: 0x494441,
 }
 
 export const precipitation = {

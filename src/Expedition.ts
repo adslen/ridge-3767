@@ -4,6 +4,7 @@ import { Input, isMovement } from './player/Input'
 import { PlayerMotor } from './player/PlayerMotor'
 import { Equipment } from './survival/Equipment'
 import { campIssue, campLabels, pitch, recover } from './survival/camp'
+import { celestial, type Celestial } from './weather/celestial'
 import { daylight } from './weather/daylight'
 import { Weather } from './weather/Weather'
 import { clamp } from './world/noise'
@@ -18,7 +19,8 @@ export class Expedition {
   readonly equipment = new Equipment()
   readonly input = new Input()
   readonly motor: PlayerMotor
-  readonly light = daylight(clock.startHour,{sun:0,ambient:0,warmth:0,chill:0})
+  readonly light = {sun:0,ambient:0,warmth:0,chill:0}
+  readonly sky: Celestial = {sunX:0,sunY:0,sunZ:0,moonX:0,moonY:0,moonZ:0,moon:0,dawn:0,dusk:0,noon:0}
   private conditions = {wind:0,chill:0,rain:0,snow:0,nightChill:0,shell:false,down:false}
   private inRefuge = false
   private nextReminder = 0
@@ -31,6 +33,7 @@ export class Expedition {
   constructor(field: TerrainField, seed: number) {
     this.weather = new Weather(seed)
     this.motor = new PlayerMotor(field,undefined,this.conditions)
+    this.updateLight()
     this.updateConditions()
   }
 
@@ -55,8 +58,14 @@ export class Expedition {
     this.nextReminder = 0
     if (import.meta.env.DEV) this.hourOffset = 0
     this.cue = ''
-    daylight(this.hour,this.light)
+    this.updateLight()
     this.updateConditions()
+  }
+
+  updateLight() {
+    const hour = this.hour
+    daylight(hour,this.light)
+    celestial(hour,this.sky)
   }
 
   pause() {
@@ -70,7 +79,7 @@ export class Expedition {
     const altitude = worldYToAltitude(motor.position.y)
     const minutes = session.advance(dt,altitude)
     this.weather.update(this.camping ? dt*campRate : dt,minutes,altitude,this.hour)
-    daylight(this.hour,this.light)
+    this.updateLight()
     if (this.camping) {
       if (recover(motor.survival,dt)) {
         session.breakCamp()
