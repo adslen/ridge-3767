@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1c241e">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 34'%3E%3Ccircle cx='38' cy='9' r='6' fill='%23ffb665'/%3E%3Cpath d='M1 32 21 3 32 18 36 13 53 32Z' fill='%235c826a'/%3E%3C/svg%3E">
+  <title>鳌太线 · 秦岭徒步</title>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="frost" aria-hidden="true">
+    <svg width="100%" height="100%">
+      <defs>
+        <filter id="ice" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency=".032 .065" numOctaves="4" stitchTiles="stitch" seed="37"/>
+          <feColorMatrix values="0 0 0 0 .84  0 0 0 0 .94  0 0 0 0 1  3 1 0 0 -1.63"/>
+        </filter>
+        <g id="fern" fill="none" stroke="#effbff" stroke-width=".85">
+          <path d="M0 0 52 -94M9 -16l-3 -29m3 29 27 -12M17 -31l-2 -32m2 32 30 -15M25 -45l1 -29m-1 29 26 -14M34 -61l2 -19m-2 19 20 -10M43 -78l1 -11m-1 11 13 -6"/>
+          <path d="M7 -32l-6 -8m6 8 4 -9M16 -45l-7 -12m7 12 6 -13M30 -37l6 -13m-6 13 15 1M39 -53l3 -8m-3 8 10 1"/>
+        </g>
+        <pattern id="rime" width="311" height="277" patternUnits="userSpaceOnUse">
+          <rect width="311" height="277" filter="url(#ice)"/>
+          <g opacity=".6">
+            <use href="#fern" transform="translate(47 146) scale(1.25)"/>
+            <use href="#fern" transform="translate(47 146) rotate(59) scale(.76)"/>
+            <use href="#fern" transform="translate(268 98) rotate(181) scale(1.04)"/>
+            <use href="#fern" transform="translate(205 211) rotate(214) scale(.85)"/>
+            <use href="#fern" transform="translate(113 180) rotate(112) scale(.92)"/>
+          </g>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#rime)"/>
+    </svg>
+  </div>
+  <section id="hud" hidden>
+    <div id="weather"></div>
+    <div id="nav">
+      <div id="heading"></div>
+      <div id="compass"><div id="strip"></div></div>
+      <div id="target"></div>
+      <div id="location"><span id="alt"></span><span id="coords"></span></div>
+    </div>
+    <div id="vitals"></div>
+    <div id="arrival"></div><div id="slip"></div><div id="cue"></div>
+    <div id="camp" hidden>扎营中 · 时间加速 · 按 C 收营</div>
+    <aside id="gear">
+      <div id="panel" hidden>
+        <div><kbd>1</kbd>冲锋衣<span id="shell"></span><small>挡风，减少雨雪浸湿</small></div>
+        <div><kbd>2</kbd>羽绒服<span id="down"></span><small>潮湿时保暖大减，行走会出汗</small></div>
+        <div><kbd>3</kbd>保温水壶<span id="flask"></span><small id="drink"></small></div>
+        <div><kbd>4</kbd>能量胶<span id="gel"></span><small id="eat"></small></div>
+        <div><kbd>C</kbd>帐篷<span id="tent"></span><small>加速时间，回温烘干</small></div>
+        <div><kbd>F</kbd>头灯<span id="lamp"></span><small>照亮前路</small></div>
+        <div><kbd>M</kbd>环境音<span id="sound"></span><small>切换风声与雨雪声</small></div>
+      </div>
+      <div id="summary"></div>
+    </aside>
+  </section>
+  <main id="overlay">
+    <header>
+      <svg viewBox="0 0 54 34" width="48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+        <circle cx="38" cy="9" r="6" fill="#f9b665" stroke="none"/>
+        <path d="M2 29 21 4 41 29 M13 29 26 12 M30 16 35 12 52 29 M19 21 24 19 27 22"/>
+      </svg>
+      秦岭徒步
+    </header>
+    <div id="intro">
+      <h1 id="title">鳌太线</h1>
+      <p id="subtitle">从塘口出发，沿山脊徒步至拔仙台</p>
+      <div id="result" hidden>
+        <div>存活时长 <strong id="survived"></strong></div>
+        <small id="played"></small>
+        <div>最高海拔 <strong id="peak"></strong></div>
+      </div>
+      <svg id="profile" viewBox="0 0 420 116" role="img" aria-label="路线海拔剖面图">
+        <defs>
+          <linearGradient id="fade" x1="0" x2="0" y1="0" y2="1">
+            <stop stop-color="#ffc677" stop-opacity=".29"/>
+            <stop offset="1" stop-color="#ffc677" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <g id="plot"></g>
+      </svg>
+      <button id="start" disabled><span id="action">准备山野 0%</span>
+        <svg width="25" height="20" viewBox="0 0 25 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M0 10h23M15 2l8 8-8 8"/></svg>
+      </button>
+      <div id="error" role="alert"></div>
+    </div>
+    <footer>
+      <span><kbd>W A S D</kbd>移动</span><span><kbd>鼠标</kbd>环顾</span>
+      <span><kbd>Shift</kbd>冲刺</span><span><kbd>空格</kbd>跳跃</span>
+      <span><kbd>1 / 2</kbd>冲锋衣 / 羽绒服</span><span><kbd>3 / 4</kbd>喝水 / 进食</span>
+      <span><kbd>C</kbd>扎营 / 收营</span><span><kbd>F</kbd>头灯</span><span><kbd>M</kbd>静音</span>
+      <span><kbd>Tab</kbd>装备</span><span><kbd>Esc</kbd>暂停</span>
+    </footer>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
