@@ -24,7 +24,13 @@ src/
   Session.ts           局状态、游戏时钟、结算统计（纯逻辑）
   dev.ts               仅开发环境的 window.__game 调试接口
   Resolution.ts        自适应分辨率（纯逻辑，可单测）
-  config.ts            全部可调参数（移动、生存、地形、画质）
+  config.ts            全部可调参数（移动、生存、事件、地形、画质）
+  data/events.json     事件文案、触发条件、选项与参考来源
+  events/
+    types.ts           事件数据类型
+    EventDirector.ts   条件匹配、加权抽取、冷却与去重（纯逻辑）
+    effects.ts         选项可用性与后果结算（纯逻辑）
+    Journal.ts         本局事件记录与极端天气次数（纯逻辑）
   world/               世界数据（纯函数）与其渲染
     noise.ts           带种子的噪声 / hash
     route.ts           路线样条、地标数据
@@ -66,13 +72,14 @@ src/
   ui/
     Hud.ts             DOM HUD，只读状态
     Overlays.ts        开始/暂停/结算、装备面板、结霜层，只读状态
+    EventCard.ts       「荒野日志」事件卡片，只读状态，通过回调提交选择
 public/textures/       可选的本地贴图，文件名见其中 README
 tests/
 ```
 
 ## 依赖规则
 
-- `TerrainField`、`PlayerMotor`、`SurvivalModel`、`Weather`、`Session`、`Expedition` 不得引用 DOM 或渲染对象，它们是可测试的核心。
+- `TerrainField`、`PlayerMotor`、`SurvivalModel`、`Weather`、`Session`、`Expedition`、`events/` 不得引用 DOM 或渲染对象，它们是可测试的核心。
 - `ui/` 只读状态，不修改玩法状态。
 - 系统之间通过 `main.ts` 传参协作，不使用全局事件总线或单例。
 - 数值进 `config.ts`，不散落魔法数字。
@@ -102,7 +109,7 @@ tests/
 
 ## 天气与生存
 
-- 局状态只由 `Session.phase` 决定：`menu / running / paused / camping / ended`，不另设布尔值。
+- 局状态只由 `Session.phase` 决定：`menu / running / paused / camping / event / ended`，不另设布尔值。
 - 现实 5 分钟 = 游戏 1 小时；扎营时现实 10 秒 = 游戏 1 小时，天气与昼夜同步快进，粒子仍用现实时间。
 - 天气种子每局更换，地形种子固定。`Weather` 接收种子，测试必须用固定种子。
 - 配置写能见度（米），雾密度由 `fogDensity()` 换算；过渡按能见度的对数插值，直接插密度会瞬间变浓。
@@ -111,7 +118,17 @@ tests/
 - 月光用倾斜的半球光近似，没有投影，也不新增灯光。
 - 视角颤抖只能写相机位置和 `rotation.z`；pitch/yaw 归鼠标控制，叠加会累积漂移。
 - 难度区间（3400 m 暴风雪的失温与死亡时间、装备和扎营效果）由 `tests/survival.test.ts`、`tests/camp.test.ts` 约束，调数值后必须跑。
-- F8/F9/F10 与 `window.__game` 仅限开发环境，不得进入生产包。
+- F7/F8/F9/F10/F11 与 `window.__game` 仅限开发环境，不得进入生产包。
+
+## 事件与结局
+
+- `events.json` 只写条件、权重、文案和轻/中/重档位；每档数值在 `config.ts` 的 `events.levels`。
+- 事件改编自公开报道，匿名、克制，不渲染死亡。`basis.kind` 为 `reported` 必须有对应来源；没有对应事故报道的标 `hazard`，不冒充真实案例。来源不在游戏内显示。
+- 每个事件 2–3 个选项，至少一个不需要物资。事件不直接致死，体温和水分有下限。
+- `event` 阶段不推进模拟，时间、天气、生理全部冻结；选项的耗时由 `Session.skip()` 推进时钟和天气，生理后果只来自选项。
+- 继续时先转入 `paused` 再走正常的锁定流程，锁定失败自然落到暂停界面。锁定请求必须在点击或按键的处理函数内同步发出。
+- `EventDirector` 只由 `main.ts` 注入；不注入时没有随机事件，旧测试依赖这一点。
+- 五种结局：`summit / retreat / rescue / hypothermia / dehydration`，共用结算界面。登顶需在石碑旁站定 `events.summitSeconds`。
 
 ## 性能预算
 
@@ -130,4 +147,5 @@ tests/
 - [x] 第一阶段：地形、地标、移动、极简 HUD
 - [x] 第二阶段：动态天气、昼夜、失温与死亡、基础装备、扎营
 - [x] 第三阶段：PBR 贴图、石海与植被、地标重做、24 小时昼夜
+- [x] 第四阶段：随机事件、装备耐久与头灯电量、五种结局
 - [ ] 后续：剧情、存档、背包扩展、动态积雪与冰面

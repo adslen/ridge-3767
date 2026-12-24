@@ -42,7 +42,7 @@
       <div id="target"></div>
       <div id="location"><span id="alt"></span><span id="coords"></span></div>
     </div>
-    <div id="vitals"></div>
+    <div id="vitals"><div id="status" hidden></div></div>
     <div id="arrival"></div><div id="slip"></div><div id="cue"></div>
     <div id="camp" hidden>扎营中 · 时间加速 · 按 C 收营</div>
     <aside id="gear">
@@ -58,6 +58,21 @@
       <div id="summary"></div>
     </aside>
   </section>
+  <section id="event" role="dialog" aria-modal="true" aria-labelledby="event-title" hidden>
+    <article id="event-card" tabindex="-1">
+      <div id="event-heading">荒野日志<span id="event-category"></span></div>
+      <div id="event-meta"></div>
+      <h2 id="event-title"></h2>
+      <p id="event-body"></p>
+      <div id="options"></div>
+      <div id="event-result" hidden>
+        <div id="chosen"></div>
+        <p id="event-text"></p>
+        <div id="deltas"></div>
+        <button id="continue">继续</button>
+      </div>
+    </article>
+  </section>
   <main id="overlay">
     <header>
       <svg viewBox="0 0 54 34" width="48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
@@ -70,9 +85,22 @@
       <h1 id="title">鳌太线</h1>
       <p id="subtitle">从塘口出发，沿山脊徒步至拔仙台</p>
       <div id="result" hidden>
-        <div>存活时长 <strong id="survived"></strong></div>
-        <small id="played"></small>
-        <div>最高海拔 <strong id="peak"></strong></div>
+        <div id="report">
+          <div id="times">
+            <div>总耗时 <strong id="survived"></strong></div>
+            <div>实际游玩 <strong id="played"></strong></div>
+            <div>最高海拔 <strong id="peak"></strong></div>
+            <div>极端天气 <strong id="extremes"></strong></div>
+          </div>
+          <h2>剩余物资</h2>
+          <div id="supplies"></div>
+          <div id="conditions"></div>
+        </div>
+        <div id="journey">
+          <h2>途中记录</h2>
+          <ol id="journal" tabindex="0"></ol>
+        </div>
+        <div id="closing">鳌太线已全面禁止非法穿越。敬畏自然，止步于此。</div>
       </div>
       <svg id="profile" viewBox="0 0 420 116" role="img" aria-label="路线海拔剖面图">
         <defs>

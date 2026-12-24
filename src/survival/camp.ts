@@ -1,4 +1,4 @@
-import { camp as cfg, clock, needs, world } from '../config'
+import { camp as cfg, clock, events, needs, world } from '../config'
 import { rockBound } from '../world/rock'
 import { obstacles } from '../world/sites'
 import type { TerrainField } from '../world/TerrainField'
@@ -6,7 +6,7 @@ import type { SurvivalModel } from './SurvivalModel'
 
 export const campLabels = {
   moving: '请先站稳', slope: '坡度太陡', uneven: '地面不平', blocked: '周围有石块或障碍物',
-  stamina: '体力不足', water: '水分不足',
+  stamina: '体力不足', water: '水分不足', tent: '帐篷损坏，无法搭建',
 }
 export type CampIssue = keyof typeof campLabels
 
@@ -17,7 +17,8 @@ interface CampState {
   slope: number
 }
 
-export function campIssue(field: TerrainField, motor: CampState, survival: SurvivalModel): CampIssue | null {
+export function campIssue(field: TerrainField, motor: CampState, survival: SurvivalModel, tentCondition = 100): CampIssue | null {
+  if (tentCondition<events.minTent) return 'tent'
   if (!motor.grounded || motor.slipping) return 'moving'
   if (motor.slope>cfg.maxSlope) return 'slope'
   const {x,z} = motor.position

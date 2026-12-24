@@ -1,12 +1,13 @@
 import { clock } from './config'
 import type { Outcome } from './survival/SurvivalModel'
 
-export type Phase = 'menu' | 'running' | 'paused' | 'camping' | 'ended'
+export type Phase = 'menu' | 'running' | 'paused' | 'camping' | 'event' | 'ended'
+export type Ending = Outcome | 'summit' | 'retreat' | 'rescue'
 
 export class Session {
   private current: Phase = 'menu'
-  private beforePause: 'running' | 'camping' = 'running'
-  private cause: Outcome | null = null
+  private previous: 'running' | 'camping' = 'running'
+  private cause: Ending | null = null
   survivedMinutes = 0
   playedSeconds = 0
   maxAltitude = 0
@@ -22,12 +23,26 @@ export class Session {
 
   pause() {
     if (this.current!=='running' && this.current!=='camping') return
-    this.beforePause = this.current
+    this.previous = this.current
     this.current = 'paused'
   }
 
   resume() {
-    if (this.current==='paused') this.current = this.beforePause
+    if (this.current==='paused') this.current = this.previous
+  }
+
+  openEvent() {
+    if (this.current!=='running' && this.current!=='camping') return
+    this.previous = this.current
+    this.current = 'event'
+  }
+
+  closeEvent() {
+    if (this.current==='event') this.current = this.previous
+  }
+
+  skip(minutes: number) {
+    if (this.current==='event') this.survivedMinutes += minutes
   }
 
   startCamp() {
@@ -38,8 +53,9 @@ export class Session {
     if (this.current==='camping') this.current = 'running'
   }
 
-  end(outcome: Outcome) {
-    if (this.current!=='running') return
+  end(outcome: Ending) {
+    const choice = outcome==='retreat' || outcome==='rescue'
+    if (this.current!=='running' && !(choice && this.current==='event')) return
     this.cause = outcome
     this.current = 'ended'
   }
@@ -56,7 +72,7 @@ export class Session {
 
   reset() {
     this.current = 'menu'
-    this.beforePause = 'running'
+    this.previous = 'running'
     this.cause = null
     this.survivedMinutes = this.playedSeconds = this.maxAltitude = 0
   }

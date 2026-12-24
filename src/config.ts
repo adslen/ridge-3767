@@ -72,11 +72,36 @@ export const clock = {
   startHour: 8, secondsPerHour: 300, campSecondsPerHour: 10,
 }
 
+export const events = {
+  graceSeconds: 75, cooldownSeconds: 120, checkSeconds: 5, chance: .12, seedOffset: 9381,
+  epsilon: 1e-9, // 固定步长累加到阈值时可能差一个浮点尾数。
+  weatherReady: .8, weatherSeconds: 12, extreme: ['fog','rain','blizzard'],
+  minTemperature: 30.6, minHydration: 4, daySun: .5,
+  summitRadius: 7, summitSeconds: 2, summitSpeed: .3,
+  injuryPace: .6, batteryHours: 14, coldMultiplier: 1.5, lowBattery: 20,
+  minBattery: 0, minCondition: 0, minTent: 15,
+  levels: {
+    stamina: {light:8,medium:18,heavy:35},
+    hydration: {light:6,medium:14,heavy:25},
+    temperature: {light:.4,medium:.9,heavy:1.6},
+    wetness: {light:12,medium:30,heavy:55},
+    battery: {light:12,medium:28,heavy:50},
+    condition: {light:10,medium:25,heavy:45},
+    injury: {light:20,medium:40,heavy:75},
+    navigation: {light:15,medium:30,heavy:50},
+    time: {light:15,medium:45,heavy:90},
+  },
+}
+
 export const debug = {skipHours: 2, weatherSeconds: 3}
 
 export const ui = {
   refreshMs: 100, reminderSeconds: 4, cueMs: 1700, wetWarning: 60,
   fullFrost: 30.5, frostSteps: 20, warmEnd: 37,
+  eventGuardMs: 400, eventFadeMs: 160,
+  compassDrift: [
+    {amplitude:68,rate:.73}, {amplitude:27,rate:1.91}, {amplitude:9,rate:4.37},
+  ],
 }
 
 export const daylight = {
@@ -135,7 +160,7 @@ export const atmosphere = {
 
 export const headlamp = {
   color: 0xffefd5, intensity: 26, decay: 1, range: 35, angle: .72, tilt: .23, penumbra: .9,
-  whiteoutPower: .78, minRange: 8, fullVisibility: 75, fogTint: .012,
+  whiteoutPower: .78, minRange: 8, fullVisibility: 75, fogTint: .012, lowPower: .4,
 }
 
 export const tent = {

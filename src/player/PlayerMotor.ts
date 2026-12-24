@@ -1,4 +1,4 @@
-import { motion as cfg, needs, world } from '../config'
+import { motion as cfg, events, needs, world } from '../config'
 import { type Conditions, SurvivalModel } from '../survival/SurvivalModel'
 import { clamp, random, smooth } from '../world/noise'
 import { rockBound, RockContact } from '../world/rock'
@@ -23,6 +23,7 @@ export class PlayerMotor {
   surface = { meadow: 1, scree: 0, stone: 0 }
   grounded = true
   sprinting = false
+  injured = false
   distance = 0
   speed = 0
   landing = 0
@@ -52,6 +53,7 @@ export class PlayerMotor {
   reset() {
     this.rand = random(world.seed)
     this.distance = 0
+    this.injured = false
     this.slipDirection = 1
     this.survival.reset()
     this.teleport(0,0)
@@ -108,8 +110,8 @@ export class PlayerMotor {
     const dz = (-f*Math.cos(yaw)-r*Math.sin(yaw))/(length || 1)
     const n = this.normal, v = this.velocity
     const grade = -(dx*n.x+dz*n.z)/n.y
-    this.sprinting = input.sprint && length>0 && this.survival.canSprint && !this.slipping
-    const pace = this.sprinting ? cfg.run : cfg.walk
+    this.sprinting = input.sprint && length>0 && this.survival.canSprint && !this.slipping && !this.injured
+    const pace = this.injured ? cfg.walk*events.injuryPace : this.sprinting ? cfg.run : cfg.walk
     const speed = pace*gradeFactor(grade)*this.survival.speedFactor*
       (1-0.29*this.surface.stone-0.08*this.surface.scree)
     const slide = smooth(cfg.slideStart,cfg.slideFull,this.slope)

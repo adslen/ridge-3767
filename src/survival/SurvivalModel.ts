@@ -9,6 +9,8 @@ export interface Conditions {
   nightChill?: number
   shell?: boolean
   down?: boolean
+  shellCondition?: number
+  downCondition?: number
 }
 
 export type Outcome = 'hypothermia' | 'dehydration'
@@ -78,8 +80,8 @@ export class SurvivalModel {
   }
 
   private updateWetness(dt: number, walking: number, refuge: boolean,
-                        {rain=0,snow=0,shell,down}: Conditions) {
-    const soak = 100*(rain/cfg.rainSeconds+snow/cfg.snowSeconds)*(shell ? 1-gear.shellRainBlock : 1)
+                        {rain=0,snow=0,shell,down,shellCondition=1}: Conditions) {
+    const soak = 100*(rain/cfg.rainSeconds+snow/cfg.snowSeconds)*(shell ? 1-gear.shellRainBlock*shellCondition : 1)
     const sweat = down ? gear.sweat*walking : 0
     const dry = sweat ? 0 : (1-rain-snow)*100/cfg.drySeconds
     const rate = refuge ? -100/cfg.refugeDrySeconds : soak+sweat-dry
@@ -87,11 +89,12 @@ export class SurvivalModel {
   }
 
   private updateTemperature(dt: number, altitude: number, exposure: number, effort: number,
-                            refuge: boolean, {wind=0,chill=0,nightChill=0,shell,down}: Conditions) {
+                            refuge: boolean, conditions: Conditions) {
+    const {wind=0,chill=0,nightChill=0,shell,down,shellCondition=1,downCondition=1} = conditions
     const ambient = cfg.ambient - cfg.lapse*(altitude-world.base) - cfg.wind*exposure
-    const windLoss = Math.max(0,wind-calmWind)*cfg.windChill*(shell ? 1-gear.shellWindBlock : 1)
+    const windLoss = Math.max(0,wind-calmWind)*cfg.windChill*(shell ? 1-gear.shellWindBlock*shellCondition : 1)
     const wet = this.wetness/100
-    const insulation = down ? mix(gear.insulation,gear.wetInsulation,wet) : 0
+    const insulation = down ? mix(gear.insulation,gear.wetInsulation,wet)*downCondition : 0
     const loss = (cfg.ambient-ambient+chill+windLoss+nightChill)*cfg.chill*(1+cfg.wetLoss*wet*wet)*(1-insulation)
     const target = refuge ? cfg.normal : cfg.normal-loss+effort*cfg.heatGain
     const cooling = target<this.temperature ? 1+cfg.wetCooling*wet : 1

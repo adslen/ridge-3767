@@ -1,0 +1,252 @@
+[
+  {
+    "id": "missed-cairn",
+    "category": "route",
+    "title": "错过的玛尼堆",
+    "text": "你数着步子走了很久，下一座玛尼堆始终没有出现。四周只剩白色，来路和去路看上去一样。脚下的石头没有踩踏的痕迹，你可能已经偏离山脊。",
+    "when": [{ "weather": ["fog", "blizzard"], "altitude": [2500, 3740] }],
+    "weight": 5,
+    "basis": { "kind": "reported", "note": "多起搜救报道提到雾雪中能见度骤降、队伍走散或偏离路线。", "urls": ["https://m.gmw.cn/2026-01/10/content_1304297964.htm"] },
+    "options": [
+      { "label": "原路退回上一座玛尼堆", "effects": { "time": "medium", "stamina": "-medium" }, "result": "你沿着自己的脚印往回走，终于摸到那堆熟悉的石头。多花了时间，但重新确认了位置。" },
+      { "label": "原地停下，等雾散开一些", "effects": { "time": "heavy", "temperature": "-medium", "weather": "wind" }, "result": "你背风蹲下，把手缩进袖子。起风之后，山脊的轮廓慢慢露了出来。身体已经冷透。" },
+      { "label": "凭感觉继续往前", "effects": { "time": "light", "stamina": "-heavy", "injury": "light" }, "result": "你踏空滑下一段陡坡，被一块石头挡住。爬回山脊时，膝盖已经肿了起来。" }
+    ]
+  },
+  {
+    "id": "twisted-ankle",
+    "category": "route",
+    "title": "石缝",
+    "text": "一块看上去稳固的石头在脚下翻动，你的右脚滑进石缝，脚踝向外拧了一下。疼痛过后，你试着站起来，那只脚不太听使唤。",
+    "when": [{ "surface": ["stone"] }],
+    "weight": 6,
+    "basis": { "kind": "reported", "note": "报道中有徒步者滑坠骨折、行动受限的案例；石海是全线公认的扭伤高发地段。", "urls": ["https://news.qq.com/rain/a/20250220A080HR00"] },
+    "options": [
+      { "label": "停下来固定脚踝，慢慢走", "effects": { "time": "medium", "injury": "light" }, "result": "你用弹力绷带缠紧脚踝，把鞋带重新系好。每一步都要先试探，再落脚。" },
+      { "label": "忍着疼，按原来的速度走", "effects": { "stamina": "-light", "injury": "heavy" }, "result": "走出几百米后，脚踝肿得塞满了鞋帮。你不得不慢下来，而且会慢很久。" },
+      { "label": "就近避风，联系救援", "requires": { "battery": true }, "effects": { "time": "heavy", "battery": "-medium" }, "ending": "rescue", "result": "你报出海拔和最近的标志物，裹紧衣服，在背风的石头后面等待。几个小时后，你听见了哨声。" }
+    ]
+  },
+  {
+    "id": "compass-drift",
+    "category": "route",
+    "title": "指针不动了",
+    "text": "指北针的指针停在一个方向，轻敲外壳也没有反应。手机上的定位点跳到了山谷另一侧，又跳了回来。你不确定该相信哪一个。",
+    "when": [{ "altitude": [3000, 3740] }],
+    "weight": 3,
+    "basis": { "kind": "hazard", "note": "低温与复杂地形可能影响电子设备和定位，属环境风险，未对应具体事故。", "urls": [] },
+    "options": [
+      { "label": "收起仪器，只认玛尼堆", "effects": { "navigation": "medium" }, "result": "你把注意力放回地面：石堆、踩实的土、磨亮的石面。走得慢一些，但每一段都看得见。" },
+      { "label": "把设备贴身捂热，重新校准", "effects": { "time": "medium", "battery": "-light", "navigation": "light" }, "result": "过了一阵，定位点渐渐稳定。指针仍有些迟钝，还需要一点时间恢复。" },
+      { "label": "相信跳动的定位点", "effects": { "time": "medium", "stamina": "-heavy", "navigation": "medium" }, "result": "你朝那个点走了很远，面前是一道断崖。原路返回花掉了大半力气。" }
+    ]
+  },
+  {
+    "id": "valley-lure",
+    "category": "route",
+    "title": "山谷里的水声",
+    "text": "雾里传来隐约的水声。顺着水往下走，似乎很快就能离开这条风大的山脊。你记得有人说过，水总会流到有人的地方。",
+    "when": [{ "altitude": [2600, 3500], "weather": ["fog", "rain", "blizzard"] }],
+    "weight": 4,
+    "basis": { "kind": "reported", "note": "有失联者迷路后沿河谷下行，途中多次滑坠。", "urls": ["https://news.hsw.cn/system/2025/0219/1824598.shtml"] },
+    "options": [
+      { "label": "留在山脊，继续找路标", "effects": { "temperature": "-light", "stamina": "-light" }, "result": "风没有停，但脚下的路还在。半小时后，一座石堆从雾里显出轮廓。" },
+      { "label": "顺着水声下去看看", "effects": { "time": "heavy", "stamina": "-heavy", "wetness": "+medium", "injury": "light" }, "result": "沟谷越走越窄，前方是一道落差。你攀着湿滑的灌木退回山脊，衣服湿透，小腿上多了几道口子。" }
+    ]
+  },
+  {
+    "id": "tent-collapse",
+    "category": "sudden",
+    "title": "帐篷塌了",
+    "text": "一阵闷响，帐杆折断，湿冷的篷布压在脸上。风从撕开的口子灌进来，外面什么也看不见。你用后背顶住篷布，伸手去摸头灯。",
+    "when": [{ "camping": true, "light": "night", "weather": ["wind", "blizzard"] }],
+    "weight": 12,
+    "basis": { "kind": "reported", "note": "有队伍夜间以身体顶住帐篷，也有单人徒步者因大风毁帐而退出。", "urls": ["https://m.thepaper.cn/newsDetail_forward_12785603", "https://www.2bulu.com/community/gotohuatinfo.htm?id=qZ9rxsg5IwpOXqaxW+lr4A%3D%3D"] },
+    "options": [
+      { "label": "钻出去抢修，压石加固", "effects": { "stamina": "-medium", "temperature": "-medium", "tent": "-medium" }, "result": "你用断杆和登山杖撑起一角，又搬来几块石头压住裙边。帐篷矮了一半，但还能挡风。" },
+      { "label": "留在里面，用身体顶到天亮", "effects": { "time": "heavy", "stamina": "-heavy", "tent": "-light" }, "result": "你一夜没有合眼。天色发灰时风小了一些，肩背已经僵得直不起来。" },
+      { "label": "放弃营地，躲到大石背后", "effects": { "temperature": "-heavy", "wetness": "+light", "tent": "-heavy", "breakCamp": true }, "result": "你卷起破损的篷布，贴着一块大石坐下。石头挡住了大部分风，挡不住冷。" }
+    ]
+  },
+  {
+    "id": "frozen-spring",
+    "category": "sudden",
+    "title": "封冻的水源",
+    "text": "标记里的水源就在眼前，水面却已经冻实。你用石头敲了几下，只留下几道白印。冰层下面隐约有水在流。",
+    "when": [{ "altitude": [3000, 3740], "light": "night" }, { "altitude": [3000, 3740], "temperatureBelow": 36 }, { "altitude": [3000, 3740], "weather": ["blizzard"] }],
+    "weight": 4,
+    "basis": { "kind": "hazard", "note": "冬季徒步记录提到依靠化雪取水；水源封冻属环境风险，未对应具体事故。", "urls": ["https://www.2bulu.com/community/gotohuatinfo.htm?id=qZ9rxsg5IwpOXqaxW+lr4A%3D%3D"] },
+    "options": [
+      { "label": "凿冰取水", "effects": { "flask": 1, "stamina": "-medium", "wetness": "+light" }, "result": "你换了几块尖石，终于砸开一个小口。水灌满了壶，手套也湿了。" },
+      { "label": "收集干净的雪，用体温慢慢化开", "effects": { "time": "medium", "hydration": "+medium", "temperature": "-medium" }, "result": "雪化成的水只有几口。身体付出的热量，比你预想的多。" },
+      { "label": "不停留，省着喝", "effects": { "hydration": "-light" }, "result": "你抿了一小口水润润嘴唇，继续走。接下来要更仔细地计算每一口。" }
+    ]
+  },
+  {
+    "id": "battery-cold",
+    "category": "sudden",
+    "title": "骤降的电量",
+    "text": "头灯闪了两下，光圈暗下去一截。出发时还是满格的电池，在寒夜里掉得很快。黑暗贴着光圈的边缘，一点点往里收。",
+    "when": [{ "altitude": [2800, 3767], "light": "night", "camping": "any" }],
+    "weight": 6,
+    "basis": { "kind": "reported", "note": "有失联者的充电宝在低温中失灵，断电后失去导航并迷路。", "urls": ["https://news.qq.com/rain/a/20250328A026PW00"] },
+    "options": [
+      { "label": "取出电池，贴身捂热", "effects": { "time": "light", "temperature": "-light", "battery": "-light" }, "result": "电池在胸口慢慢回温，重新装上后，光线稳定了一些。" },
+      { "label": "不管它，照常使用", "effects": { "battery": "-heavy" }, "result": "光线越来越黄。你开始留意每一次开灯的时间。" }
+    ]
+  },
+  {
+    "id": "soaked-through",
+    "category": "sudden",
+    "title": "湿透的内层",
+    "text": "雨水顺着领口往里渗，贴身的衣服已经湿了。停下来时，你开始不受控制地打颤。风一吹，湿衣服像冰一样贴在背上。",
+    "when": [{ "weather": ["rain"], "altitude": [2300, 3767] }, { "wetnessAbove": 60 }],
+    "weight": 5,
+    "basis": { "kind": "reported", "note": "救援人员提醒，衣物被雨雪打湿后，失温风险显著升高。", "urls": ["https://m.gmw.cn/2026-01/10/content_1304297964.htm"] },
+    "options": [
+      { "label": "找背风处，换上备用干衣", "effects": { "time": "medium", "wetness": "-heavy", "temperature": "-light" }, "result": "换衣服的几分钟最难熬。干燥的布料贴上皮肤后，颤抖慢慢平息下来。" },
+      { "label": "补充能量，靠走路发热", "requires": { "gel": 1 }, "effects": { "gel": -1, "temperature": "+light", "wetness": "-light" }, "result": "糖分让身体重新有了一点热量。你不敢停，一停下来冷意就会追上来。" },
+      { "label": "继续赶路，到前面再说", "effects": { "temperature": "-medium", "stamina": "-light" }, "result": "手指渐渐不听使唤，拉链试了几次才拉上。湿衣服一直在带走热量。" }
+    ]
+  },
+  {
+    "id": "abandoned-pack",
+    "category": "encounter",
+    "title": "无主的背包",
+    "text": "一只褪色的背包靠在石头旁，肩带上结着霜。拉链半开，里面有几支能量胶、一卷胶带和一本泡皱的小本子。周围没有脚印，也没有人应声。",
+    "when": [{ "altitude": [2800, 3740] }],
+    "weight": 4,
+    "basis": { "kind": "reported", "note": "据搜救报道中失联者途中丢失装备、沿途可见遗留物的情形改编。", "urls": ["https://news.hsw.cn/system/2025/0219/1824598.shtml"] },
+    "options": [
+      { "label": "记下位置，只取急需的食物", "effects": { "time": "light", "gel": 1 }, "result": "你在本子上写下日期和自己的去向，放回原处。那支能量胶拿在手里，比看上去重。" },
+      { "label": "用胶带修补自己的装备", "effects": { "time": "light", "shell": "+medium", "tent": "+medium" }, "result": "你把裂口一处处贴好。背包被重新扣紧，放在更显眼的石头上。" },
+      { "label": "在附近搜寻背包的主人", "effects": { "time": "medium", "stamina": "-medium" }, "result": "你喊了很久，只有风声。你把背包的位置标在地图上，准备下山后交给救援队。" }
+    ]
+  },
+  {
+    "id": "note-in-stones",
+    "category": "encounter",
+    "title": "石缝里的字条",
+    "text": "玛尼堆的石缝里塞着一个塑料袋，里面的字条写着：“两人，向南下撤，一人脚伤，请帮忙报警。”日期是昨天。",
+    "when": [{ "altitude": [3200, 3740] }],
+    "weight": 4,
+    "basis": { "kind": "reported", "note": "据多起失联搜救中位置信息缺失、线索依赖沿途痕迹的情形改编。", "urls": ["https://m.gmw.cn/2026-01/10/content_1304297964.htm"] },
+    "options": [
+      { "label": "爬到高处找信号，代为报警", "requires": { "battery": true }, "effects": { "time": "medium", "battery": "-medium", "stamina": "-light" }, "result": "信号断断续续。你把字条的内容、日期和海拔重复了三遍，直到对方确认听清。" },
+      { "label": "沿字条的方向寻找", "effects": { "time": "heavy", "stamina": "-heavy", "temperature": "-light" }, "result": "你走到坡口，看见一串向下的脚印和一面系在树上的红布。他们走得很慢，但方向是对的。你喊了几声，远处传来回应。" },
+      { "label": "把字条放回原处，继续前进", "effects": {}, "result": "你把塑料袋重新压好。之后的路上，你几次回头看向南面的山谷。" }
+    ]
+  },
+  {
+    "id": "cold-stranger",
+    "category": "encounter",
+    "title": "不再发抖的人",
+    "text": "一个人坐在石头背风面，冲锋衣敞着，说话含糊，却坚持说自己不冷。他已经不再发抖。你知道，这不是好转的迹象。",
+    "when": [{ "altitude": [3000, 3767], "weather": ["wind", "rain", "blizzard"] }],
+    "weight": 5,
+    "basis": { "kind": "reported", "note": "报道提到失温者可能出现幻觉与反常脱衣；救援人员建议停止活动、保暖、补充温热含糖饮品，并立即求助。", "urls": ["https://m.gmw.cn/2026-01/10/content_1304297964.htm"] },
+    "options": [
+      { "label": "让他停下保温，分出热水和能量胶", "requires": { "flask": 1, "gel": 1 }, "effects": { "flask": -1, "gel": -1, "time": "medium", "temperature": "-light" }, "result": "你帮他拉好衣服，垫上背包，让他小口喝下温热的糖水。过了很久，他重新开始发抖，也说出了自己的名字。他的同伴随后赶到，接手照看。" },
+      { "label": "陪他一起等待救援", "requires": { "battery": true }, "effects": { "time": "heavy", "battery": "-medium" }, "ending": "rescue", "result": "你报告了位置，用帐篷裹住两个人。救援队到达时天已经暗了。你没有走到终点，但有两个人一起下了山。" },
+      { "label": "记下位置，尽快去找人帮忙", "effects": { "stamina": "-medium" }, "result": "你替他扣好衣服，在旁边立起显眼的标记，然后加快脚步。你把位置告诉了遇到的下一队人，不知道他们能否及时赶到。" }
+    ]
+  },
+  {
+    "id": "straggler",
+    "category": "encounter",
+    "title": "掉队的年轻人",
+    "text": "一个背着小包的年轻人从雾里走出来。他和队友走散了，手机没有电，只穿着一件薄外套。他问你，能不能跟着你走一段。",
+    "when": [{ "altitude": [2600, 3740], "weather": ["fog", "blizzard"] }, { "altitude": [2600, 3740], "light": "night" }],
+    "weight": 4,
+    "basis": { "kind": "reported", "note": "报道中有轻装队伍在雾雪中分散，部分成员失去联系。", "urls": ["https://m.gmw.cn/2026-01/10/content_1304297964.htm"] },
+    "options": [
+      { "label": "带他走到能辨认的岔口", "effects": { "time": "medium", "stamina": "-medium" }, "result": "你们走走停停，在一座玛尼堆旁遇见了回头寻人的队友。他反复道谢，随后跟着队伍下撤。" },
+      { "label": "分一份补给，指明下撤方向", "requires": { "gel": 1 }, "effects": { "gel": -1, "time": "light" }, "result": "你陪他对照地形，确认了回营地的路。他把能量胶攥在手里，沿着石堆往下走去。" },
+      { "label": "和他一起下撤", "effects": { "time": "heavy" }, "ending": "retreat", "result": "两个人一起走，比一个人稳当。你们在天黑前回到了林线以下，没有人再提登顶的事。" }
+    ]
+  },
+  {
+    "id": "turn-back-call",
+    "category": "encounter",
+    "title": "一条劝返信息",
+    "text": "手机短暂有了信号，跳出一条消息：“山上天气正在变坏。这条线禁止穿越，请立即下撤，注意安全。”随后信号又断了。",
+    "when": [{ "altitude": [2600, 3700] }],
+    "weight": 4,
+    "basis": { "kind": "reported", "note": "当地主管部门多次发布禁止穿越的公告，并对违规者作出处罚。", "urls": ["https://m.gmw.cn/2025-03/18/content_1303994368.htm"] },
+    "options": [
+      { "label": "接受劝返，现在下撤", "effects": { "time": "heavy" }, "ending": "retreat", "result": "你在原地站了一会儿，转身往回走。山脊慢慢退到身后。下山的路很长，但每一步都离安全更近。" },
+      { "label": "先休整，再重新评估", "effects": { "time": "medium", "stamina": "+medium" }, "result": "你坐下来清点了食物、水和剩余的白天。体力恢复了一些，天边的云也近了一些。" },
+      { "label": "收起手机，继续前进", "effects": { "weather": "blizzard" }, "result": "没过多久，风里开始夹着雪粒。那条消息说的是对的。" }
+    ]
+  },
+  {
+    "id": "phantom-lights",
+    "category": "encounter",
+    "title": "山谷里的灯光",
+    "text": "你看见下方有一排灯光，像是村庄。你甚至听见有人说话。可是记忆告诉你，那个方向只有深谷。你已经很久没有好好休息了。",
+    "when": [{ "light": "night", "altitude": [2400, 3740], "staminaBelow": 45 }, { "light": "night", "altitude": [2400, 3740], "temperatureBelow": 35.5 }],
+    "weight": 7,
+    "basis": { "kind": "reported", "note": "多名获救者自述在寒冷与疲劳中出现幻听或幻觉，误以为已经走出山区。", "urls": ["https://m.gmw.cn/2026-01/10/content_1304297964.htm", "https://news.qq.com/rain/a/20250220A080HR00"] },
+    "options": [
+      { "label": "停下，吃东西，闭眼休息片刻", "requires": { "gel": 1 }, "effects": { "gel": -1, "time": "light", "stamina": "+heavy" }, "result": "再睁开眼时，山谷里一片漆黑。没有村庄，也没有灯光。" },
+      { "label": "坐下休息，等脑子清醒", "effects": { "time": "medium", "stamina": "+medium", "temperature": "-medium" }, "result": "灯光慢慢淡去，说话声变回了风声。你冷得厉害，但认清了方向。" },
+      { "label": "朝灯光走过去", "effects": { "time": "medium", "stamina": "-heavy", "injury": "medium" }, "result": "脚下突然一空，你滑下几米才抓住灌木。抬起头，前面什么也没有。" }
+    ]
+  },
+  {
+    "id": "takin-on-trail",
+    "category": "wild",
+    "title": "小路上的羚牛",
+    "text": "转过一片灌丛，一头羚牛站在小路中央，离你不到二十米。它停止咀嚼，低下头，鼻孔里喷出白气。",
+    "when": [{ "altitude": [2300, 3350], "light": "day", "surface": ["meadow", "scree"], "weather": ["clear", "wind", "fog"] }],
+    "weight": 5,
+    "basis": { "kind": "reported", "note": "搜救队曾在途中遭遇羚牛冲撞，吹响急救哨后羚牛离开，此为个案。通行建议是保持距离、缓慢退开。", "urls": ["https://news.hsw.cn/system/2025/0219/1824598.shtml"] },
+    "options": [
+      { "label": "面向它，缓慢后退，绕远路", "effects": { "time": "medium", "stamina": "-light" }, "result": "你不与它对峙，一步一步退到树后。它看了你很久，转身走进灌丛。你绕了一大圈才回到路上。" },
+      { "label": "原地不动，等它离开", "effects": { "time": "medium", "temperature": "-light" }, "result": "你们隔着二十米僵持了很久。它终于低头走开。你这才发现自己一直屏着呼吸。" },
+      { "label": "大声驱赶，试图通过", "effects": { "stamina": "-heavy", "injury": "medium", "shell": "-medium" }, "result": "它突然冲了过来。你扑向一旁的石头，衣服被划开，肩膀和膝盖撞得生疼。它没有追上来，这是运气。" }
+    ]
+  },
+  {
+    "id": "takin-at-camp",
+    "category": "wild",
+    "title": "帐外的呼吸声",
+    "text": "你被沉重的脚步声惊醒。有什么东西贴着帐篷走过，篷布上映出一个宽大的影子，粗重的呼吸就在耳边。",
+    "when": [{ "camping": true, "light": "night", "altitude": [2000, 3300] }],
+    "weight": 9,
+    "basis": { "kind": "reported", "note": "有徒步者夜间在 2800 营地附近遇见羚牛。", "urls": ["https://news.qq.com/rain/a/20241010A09R8000"] },
+    "options": [
+      { "label": "关灯，保持安静", "effects": { "time": "light", "stamina": "-medium" }, "result": "影子停了一会儿，慢慢移开。天亮后，你在帐篷旁看见一串深深的蹄印。" },
+      { "label": "把食物封好，移到帐篷另一侧", "effects": { "time": "light", "temperature": "-medium" }, "result": "你钻出睡袋，把食物封进防水袋，挨着冰冷的地面坐了很久。它嗅了嗅篷布，慢慢走开了。" },
+      { "label": "拉开帐篷查看", "effects": { "tent": "-medium", "stamina": "-medium", "temperature": "-light" }, "result": "拉链声惊动了它。它猛地转身，撞断一根帐杆，消失在黑暗里。你的心跳很久才平复下来。" }
+    ]
+  },
+  {
+    "id": "ridge-thunder",
+    "category": "wild",
+    "title": "山脊上的雷声",
+    "text": "云层压到头顶，雷声几乎和闪光同时到来。你站在山脊最高处，周围没有任何遮挡，登山杖发出细微的嗡鸣。",
+    "when": [{ "altitude": [3000, 3767], "weather": ["rain", "wind"], "light": "day" }],
+    "weight": 4,
+    "basis": { "kind": "hazard", "note": "搜救参与者提到过雷暴与强降水风险；未检索到鳌太线雷击事故的具体报道。", "urls": ["https://c.m.163.com/news/a/GLG64K8I0537A693.html"] },
+    "options": [
+      { "label": "放下金属物品，离开山脊蹲低", "effects": { "time": "medium", "wetness": "+medium", "weather": "rain" }, "result": "你退到低处，双脚并拢蹲下，让背包隔开地面。雷声一阵阵滚过，终于渐渐远去。" },
+      { "label": "加快速度翻过这段山脊", "effects": { "stamina": "-heavy", "wetness": "+light", "weather": "rain" }, "result": "你几乎是跑着过去的。一道闪光落在身后的山头，空气里有烧焦的气味。你不愿再走一次这样的路。" },
+      { "label": "就此下撤", "effects": { "time": "heavy", "wetness": "+medium" }, "ending": "retreat", "result": "你沿来路快速降低高度。回到林线时雨还在下，雷声已经留在了山上。" }
+    ]
+  },
+  {
+    "id": "rockfall",
+    "category": "wild",
+    "title": "碎石滑落",
+    "text": "上方传来一阵哗啦声。几块碎石先滚下来，接着整片坡面开始移动，尘土向你涌来。你只有很短的时间决定。",
+    "when": [{ "surface": ["scree"], "altitude": [2400, 3767] }],
+    "weight": 4,
+    "basis": { "kind": "hazard", "note": "碎石坡失稳属环境风险，未检索到鳌太线落石事故的具体报道。", "urls": [] },
+    "options": [
+      { "label": "横向跑向坡面边缘", "effects": { "stamina": "-medium" }, "result": "你冲到一侧的岩脊上。碎石从刚才站立的地方倾泻而下，过了很久才安静。" },
+      { "label": "躲到大石后面，护住头部", "effects": { "stamina": "-light", "shell": "-light", "injury": "light" }, "result": "石块砸在身前的岩石上，碎屑飞溅。你活动了一下手脚，只有小腿被擦伤。" },
+      { "label": "顺着坡面往下跑", "effects": { "stamina": "-heavy", "shell": "-medium", "injury": "heavy" }, "result": "你跑不过滚动的石头。它们卷着你滑出十几米才停下，你从碎石里拔出腿，每走一步都疼。" }
+    ]
+  }
+]

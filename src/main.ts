@@ -2,10 +2,13 @@ import { Scene, Vector3, WebGLRenderer } from 'three'
 import { Ambience } from './audio/Ambience'
 import { motion, quality, ui, weather as weatherConfig } from './config'
 import { debugGame, debugKey } from './dev'
+import { EventDirector } from './events/EventDirector'
+import { events } from './events/types'
 import { Expedition } from './Expedition'
 import { Resolution } from './Resolution'
 import { FixedStep } from './player/FixedStep'
 import { PlayerView } from './player/PlayerView'
+import { EventCard } from './ui/EventCard'
 import { Hud } from './ui/Hud'
 import { Overlays } from './ui/Overlays'
 import { Precipitation } from './weather/Precipitation'
@@ -33,11 +36,13 @@ const tent = new CampTent(scene,environment.sun.shadow)
 const precipitation = new Precipitation(scene)
 const scatter = new Scatter(scene,field,mineral,environment.sun.shadow.getFrustum(),undefined,surfaces)
 new Landmarks(scene,field,mineral,surfaces)
-const game = new Expedition(field,Date.now()>>>0)
+const seed = Date.now()>>>0
+const game = new Expedition(field,seed,new EventDirector(events,seed))
 const {motor,session,weather,light} = game
 const ambience = new Ambience()
 const hud = new Hud()
 const overlays = new Overlays()
+const card = new EventCard(choose,() => continueEvent(true))
 const view = new PlayerView(canvas,locked,pause,lockFailed)
 const camera = view.camera
 let clock = new FixedStep()
@@ -45,7 +50,7 @@ let last = performance.now(), nextRefresh = 0
 let progress = 0
 let pending: 'locking' | 'play' | null = null
 const record = import.meta.env.DEV ? debugGame(game,view,terrain,scene,renderer,resolution,resize,key,
-  () => start(false),() => { reset(); start(false) }) : undefined
+  () => start(false),() => { reset(); start(false) },choose,() => continueEvent(false)) : undefined
 
 function resize() {
   renderer.setDrawingBufferSize(innerWidth,innerHeight,Math.min(devicePixelRatio,quality.pixelRatio)*resolution.scale)
@@ -56,13 +61,13 @@ function resize() {
 
 function reset() {
   game.reset(Date.now()>>>0)
-  clock = new FixedStep()
+  card.hide()
   view.reset(0)
   tent.hide()
   environment.headlamp.visible = false
   hud.reset()
   overlays.update(game)
-  overlays.show(session)
+  overlays.show(game)
   ambience.update(weather.state,game)
   pending = null
   progress = 0
@@ -70,7 +75,7 @@ function reset() {
 }
 
 function start(lock: boolean) {
-  if (game.active || pending) return
+  if (game.active || session.phase==='event' || pending) return
   if (session.phase==='ended') reset()
   if (!lock) return resume()
   pending = 'locking'
@@ -94,13 +99,49 @@ function resume() {
   view.start()
   if (session.phase==='paused') session.resume()
   else session.start()
+  clock = new FixedStep()
   last = performance.now()
   nextRefresh = last+ui.refreshMs
   overlays.resume()
   hud.resize()
+  refreshUI()
+}
+
+function refreshUI() {
+  ambience.update(weather.state,game)
   overlays.update(game)
   hud.update(game,camera.rotation.y,true,game.takeCue())
-  ambience.update(weather.state,game)
+}
+
+function openEvent() {
+  pending = null
+  if (document.pointerLockElement===canvas) document.exitPointerLock()
+  refreshUI()
+  card.show(game)
+}
+
+function choose(index: number) {
+  if (game.eventResult) return
+  game.choose(index)
+  if (game.eventResult && card.open) {
+    card.showResult(game.eventResult)
+    refreshUI()
+  }
+}
+
+function continueEvent(lock: boolean) {
+  if (!game.eventResult) return
+  game.continueEvent()
+  card.hide()
+  if (!game.camping && tent.visible) tent.hide()
+  if (session.phase==='ended') return finish()
+  game.pause()
+  start(lock)
+}
+
+function finish() {
+  overlays.update(game)
+  stop()
 }
 
 function lockFailed() {
@@ -117,7 +158,7 @@ function stop(message = '') {
   pending = null
   ambience.update(weather.state,game)
   if (document.pointerLockElement===canvas) document.exitPointerLock()
-  overlays.show(session,message)
+  overlays.show(game,message)
   if (session.phase==='menu') overlays.loading(progress,false)
 }
 
@@ -136,7 +177,10 @@ function key(code: string) {
 document.getElementById('start')!.onclick = () => start(true)
 window.addEventListener('resize',resize)
 window.addEventListener('keydown',e => {
-  if (game.active && (e.code==='Tab' || (import.meta.env.DEV && (e.code==='F8' || e.code==='F9' || e.code==='F10')))) e.preventDefault()
+  if (import.meta.env.DEV && (e.code==='F11' || e.code==='F7' ||
+    (game.active && (e.code==='F8' || e.code==='F9' || e.code==='F10')))) e.preventDefault()
+  if (session.phase==='event') return card.keydown(e)
+  if (game.active && e.code==='Tab') e.preventDefault()
   if (!e.repeat) key(e.code)
 })
 window.addEventListener('keyup',e => game.input.setKey(e.code,false))
@@ -167,16 +211,15 @@ function render(now: number) {
   last = now
   const dt = game.active ? elapsed : 0
   const alpha = clock.advance(dt,tick)
-  if (dt && session.phase==='ended') {
-    overlays.update(game)
-    stop()
-  }
+  if (session.phase==='event' && !card.open) openEvent()
+  if (dt && session.phase==='ended') finish()
   if (session.phase==='running' && tent.visible) tent.hide()
-  view.update(motor,alpha,dt,game)
+  if (session.phase!=='event') view.update(motor,alpha,dt,game)
   const {x,z} = motor.position
   terrain.update(x,z)
   const castersChanged = scatter.update(x,z,dt,weather.state.wind)
   environment.headlamp.visible = game.headlamp
+  environment.headlamp.battery = game.equipment.battery
   environment.apply(weather.state,light,camera,castersChanged,game.sky)
   precipitation.update(weather.state,light,dt,canvas.height,game.headlamp,tent.visible)
   renderer.shadowMap.needsUpdate = environment.sun.shadow.needsUpdate

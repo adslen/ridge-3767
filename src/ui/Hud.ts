@@ -1,7 +1,7 @@
-import { needs, ui } from '../config'
+import { events, needs, ui } from '../config'
 import type { Expedition } from '../Expedition'
 import { weatherLabels } from '../weather/Weather'
-import { el, label, two } from './Overlays'
+import { el, label, timeOfDay } from './Overlays'
 import { clamp } from '../world/noise'
 import { landmarks, routeY, worldYToAltitude } from '../world/route'
 import './style.css'
@@ -13,6 +13,21 @@ const icons = [
   'M12 2Q4 12 5 16a7 7 0 0 0 14 0Q20 12 12 2ZM9 15q0 3 3 3',
   'M8 2Q2 10 3 13a5 5 0 0 0 10 0Q14 10 8 2ZM17 6q5 6 4 9a4 4 0 0 1-6 2M3 21h18',
 ]
+
+export function compassHeading(yaw: number,playedSeconds: number,navigation: number) {
+  let degrees = -yaw*180/Math.PI
+  if (navigation>0) {
+    for (const wave of ui.compassDrift) degrees+=wave.amplitude*Math.sin(wave.rate*playedSeconds)
+  }
+  return (degrees%360+360)%360
+}
+
+export function statusLine(injury: number,navigation: number,battery: number) {
+  let text = injury>0 ? '受伤 '+Math.ceil(injury)+' 分钟' : ''
+  if (navigation>0) text+=(text ? ' · ' : '')+'导航失灵 '+Math.ceil(navigation)+' 分钟'
+  if (battery<=events.lowBattery) text+=(text ? ' · ' : '')+'头灯电量 '+Math.round(battery)+'%'
+  return text
+}
 
 function drawProfile() {
   const py = (x: number) => 76-routeY(x)*.091
@@ -78,7 +93,7 @@ export class Hud {
   resize() { this.width=el('nav').clientWidth }
 
   update(game: Expedition,yaw: number,refresh: boolean,message: string) {
-    const heading = ((-yaw*180/Math.PI)%360+360)%360
+    const heading = compassHeading(yaw,game.session.playedSeconds,game.navigation)
     if (refresh) this.readings(game,heading)
     if (message) cue('cue',message,ui.cueMs)
     const motor = game.motor
@@ -99,13 +114,14 @@ export class Hud {
 
   private readings(game: Expedition,heading: number) {
     const {motor,weather} = game
-    const minutes = Math.floor(game.hour*60)
-    const time = two(Math.floor(minutes/60))+':'+two(minutes%60)
+    const time = timeOfDay(game.hour)
     const progress = import.meta.env.DEV && weather.progress<1 ? ' '+Math.floor(weather.progress*100)+'%' : ''
     label('weather',weatherLabels[weather.kind]+progress+' · '+time+' · '+weather.state.wind.toFixed(1)+' m/s')
     const {x,y,z} = motor.position
-    label('heading',Math.round(heading)%360+'°')
+    const lost = game.navigation>0
+    label('heading',lost ? '--' : Math.round(heading)%360+'°')
     label('alt','海拔 '+Math.round(worldYToAltitude(y))+' m')
+    el('coords').hidden=lost
     label('coords','E '+Math.round(x)+'   N '+Math.round(-z))
     let target=landmarks.at(-1)!
     for (const p of landmarks) {
@@ -115,11 +131,14 @@ export class Hud {
       }
       if (p.x>x+12 && target.x>p.x) target=p
     }
-    this.marker.hidden=this.visited.has(landmarks.at(-1)!.x)
+    this.marker.hidden=lost || this.visited.has(landmarks.at(-1)!.x)
     if (!this.marker.hidden) {
       this.bearing=(Math.atan2(target.x-x,z-target.z)*180/Math.PI+360)%360
       label('target',target.name+'  '+Math.round(Math.hypot(target.x-x,target.z-z))+' m')
     }
+    const status = statusLine(game.injury,game.navigation,game.equipment.battery)
+    el('status').hidden=!status
+    label('status',status)
     const s = motor.survival
     const warmth = (s.temperature-needs.lethal)/(ui.warmEnd-needs.lethal)
     this.stat(0,Math.round(s.temperature*10)/10,100*warmth,s.temperature<needs.mild)
