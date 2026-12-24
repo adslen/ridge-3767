@@ -16,6 +16,7 @@ import type { TerrainField } from './TerrainField'
 
 type Site = {x: number; z: number}
 const wood = 0x897c69, timber = 0x5f574d, rust = 0x663b32, iron = 0x737675, blue = 0x557888, red = 0xb53220
+const barrierRed = 0xb94c3c, barrierWhite = 0xddd6bf
 const flags = [0x456e9e,0xe9ddbe,red,0x54805c,0xdba438]
 const up = new Vector3(0,1,0)
 
@@ -60,7 +61,9 @@ export class Landmarks {
   private flag = pennant()
   private cloth = nylon()
   private pieces = new Map<BufferGeometry,{obj: Object3D; color: number}[]>()
-  private rand = random(2026)
+  // Keep the original sequence from the first route board onward, independent of trailhead wear.
+  private sample = 4936
+  private rand = () => hash(++this.sample,2026)
 
   constructor(private scene: Scene,private field: TerrainField,mineral: DataTexture,surfaces = new SurfaceTextures()) {
     this.trailhead()
@@ -107,7 +110,7 @@ export class Landmarks {
         const finish = Float32Array.from(parts,({color}) => {
           if (color===wood || color===timber) return geometry===this.round ? 2 : 1
           if (color===rust) return -2
-          return color===iron || color===blue ? -1 : 0
+          return color===iron || color===blue || color===barrierRed || color===barrierWhite ? -1 : 0
         })
         geometry.setAttribute('finish',new InstancedBufferAttribute(finish,1))
       }
@@ -151,17 +154,22 @@ export class Landmarks {
       ctx.fillStyle = engraved ? '#423932' : '#efc27c'
       ctx.fillText(sub,512,h*.75,850)
     }
+    const text = this.signFace(canvas,center,yaw,width,height)
+    if (!engraved) {
+      text.translateZ(.084)
+      this.part(this.box,center,width+.05,height+.05,.16,timber,yaw)
+    }
+  }
+
+  private signFace(canvas: HTMLCanvasElement,center: Vector3,yaw: number,width: number,height: number) {
     const map = new CanvasTexture(canvas)
     map.colorSpace = SRGBColorSpace
     map.anisotropy = 2
     const text = new Mesh(new PlaneGeometry(width,height),new MeshLambertMaterial({map}))
     text.rotation.y = yaw
     text.position.copy(center)
-    if (!engraved) {
-      text.translateZ(.084)
-      this.part(this.box,center,width+.05,height+.05,.16,timber,yaw)
-    }
     this.scene.add(text)
+    return text
   }
 
   private board(index: number,title: string,sub: string) {
@@ -176,34 +184,83 @@ export class Landmarks {
   }
 
   private trailhead() {
-    const mid = onTrail(7,0), yaw = mid.yaw
-    const across = new Vector3(Math.cos(yaw),0,-Math.sin(yaw))
-    const face = new Vector3(Math.sin(yaw),0,Math.cos(yaw))
-    const joint = (x: number,y: number,z = 0) => this.at(mid,y).addScaledVector(across,x).addScaledVector(face,z)
-    this.part(this.box,joint(0,3.81),6.05,.45,.53,wood,yaw)
-    this.part(this.box,joint(0,4.1),6.18,.2,.58,timber,yaw)
-    this.part(this.box,joint(0,3.52),5.65,.15,.24,timber,yaw)
-    for (const side of [-1,1]) {
-      const foot = gate[side<0 ? 0 : 1], x = 2.45*side
-      this.part(this.rock,this.at(foot,.13),.44,.29,.48,0x938a79,yaw)
-      this.beam(this.at(foot,.16),joint(x,4.03),.46,wood,this.round)
-      for (const h of [.42,.56,3.28]) this.part(this.round,this.at(foot,h),.48,.065,.48,0x453b33)
-      this.beam(joint(x,2.65),joint(x-side*.86,3.55),.19,timber)
-      this.part(this.box,joint(x,3.75),.34,.28,.73,timber,yaw)
-      this.part(this.round,joint(x,3.75,.38),.082,.13,.082,iron,yaw).rotateX(Math.PI/2)
-      this.part(this.box,joint(.83*side,3.44),.06,.4,.06,iron,yaw)
-      for (let i=-13;i<=13;i++) {
-        const p = joint(i*.236,4.035,.46*side)
-        const shingle = this.part(this.box,p,.237,.09,1.05+this.rand()*.11,i%3 ? 0x504b44 : 0x676157,yaw)
-        shingle.rotateX(side*(.42+this.rand()*.05))
-      }
-      for (let i=0;i<13;i++) {
-        const p = onTrail(8+i*.53,side*(1.68+this.rand()*.1))
-        this.part(this.rock,this.at(p,.03),.2,.11+this.rand()*.1,.35,0x928b7e,p.yaw+this.rand()*.3)
-      }
+    this.warningSign()
+    this.barrier()
+    this.pile(onTrail(3.7,-1.98),.32)
+    this.pile(onTrail(8.6,1.86),.43)
+    this.pile(onTrail(10.1,2.36),.27)
+    this.pile(onTrail(13.4,-2.18),.38)
+  }
+
+  private warningSign() {
+    const foot = gate[0], yaw = Math.atan2(-foot.x,-foot.z), lean = .05
+    const base = this.at(foot)
+    this.part(this.slab,base,.41,.18,.23,0x979183,yaw)
+    for (const x of [-.295,.295]) {
+      this.part(this.round,base,.054,1.84,.054,iron,yaw).rotateZ(lean).translateX(x).translateY(.88)
     }
-    this.part(this.box,joint(0,4.29),6.48,.14,.2,timber,yaw)
-    this.plaque(joint(0,2.91),yaw,2.25,.86,'鳌太线')
+    const sheet = this.part(this.box,base,1.25,.85,.026,rust,yaw).rotateZ(lean).translateY(1.45).translateZ(.036)
+    this.signFace(this.warningEnamel(),sheet.position,yaw,1.24,.84).rotateZ(lean).translateZ(.015)
+  }
+
+  private warningEnamel() {
+    const canvas = document.createElement('canvas'), rand = random(1740)
+    canvas.width = 1024
+    canvas.height = 694
+    const ctx = canvas.getContext('2d')!, h = canvas.height
+    ctx.fillStyle = '#e3decb'
+    ctx.fillRect(0,0,1024,h)
+    ctx.fillStyle = '#365b46'
+    ctx.fillRect(0,0,1024,248)
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#f2efda'
+    ctx.font = 'bold 130px "PingFang SC","Microsoft YaHei",sans-serif'
+    ctx.fillText('秦岭自然保护区',512,132,940)
+    ctx.fillStyle = '#a83728'
+    ctx.font = 'bold 156px "PingFang SC","Microsoft YaHei",sans-serif'
+    ctx.fillText('禁止非法穿越',512,442,948)
+
+    for (let i=0;i<1600;i++) {
+      ctx.fillStyle = rand()<.5 ? '#fff7d91a' : '#66472e14'
+      ctx.fillRect(rand()*1024,rand()*h,2+rand()*13,1+rand()*5)
+    }
+    for (let i=0;i<130;i++) {
+      ctx.fillStyle = rand()<.5 ? '#653a2cbd' : '#ae5c31a8'
+      const chip = 1+rand()**3*12
+      ctx.fillRect(rand()<.5 ? 0 : 1024-chip,rand()*h,chip,2+rand()*17)
+      ctx.fillRect(rand()*1024,0,3+rand()*21,chip*.55)
+      const x = rand()*1024
+      ctx.fillRect(x,h-chip,4+rand()*30,chip)
+      ctx.fillStyle = '#a04c2040'
+      ctx.fillRect(x,h-chip*4,3+rand()*12,chip*4)
+    }
+    for (const x of [268,756]) for (const y of [28,h-87]) {
+      for (let i=0;i<18;i++) {
+        ctx.fillStyle = '#99461e23'
+        ctx.fillRect(x+rand()*26-15,y-8,2+rand()*6,15+rand()**2*90)
+      }
+      ctx.fillStyle = '#713c29'
+      ctx.fillRect(x-10,y-6,20,12)
+      ctx.fillRect(x-6,y-10,12,20)
+      ctx.fillStyle = '#938574'
+      ctx.fillRect(x-6,y-7,12,11)
+    }
+    return canvas
+  }
+
+  private barrier() {
+    const foot = gate[1], yaw = foot.yaw, pivot = this.at(foot,1)
+    this.part(this.slab,this.at(foot),.36,.23,.32,0x948e81,yaw)
+    this.part(this.round,this.at(foot,.53),.17,1.16,.17,rust)
+    this.part(this.round,pivot,.095,.34,.095,iron,yaw).rotateX(Math.PI/2)
+    const arm = pivot.clone().addScaledVector(new Vector3(Math.sin(yaw),0,Math.cos(yaw)),.12)
+    const angle = -55*Math.PI/180, length = .46
+    for (let i=-1;i<10;i++) {
+      this.part(this.box,arm,length,.115,.078,i%2 ? barrierRed : barrierWhite,yaw)
+        .rotateZ(angle).translateX(-(i+.5)*length)
+    }
+    this.part(this.box,arm,.36,.24,.16,rust,yaw).rotateZ(angle).translateX(.57)
   }
 
   private camp() {
